@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>SmartFAQ AI Chatbot</title>
+
+    <link rel="stylesheet"
+          href="style.css">
+
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+          rel="stylesheet">
+</head>
+<body>
+
+    <div class="container">
+
+        <div class="chat-card">
+
+            <!-- Top Bar -->
+            <div class="top-bar">
+
+                <div>
+                    <h1>🤖 SmartFAQ AI</h1>
+                    <p>
+                        Your Smart Virtual Assistant
+                    </p>
+                </div>
+
+                <div class="top-buttons">
+
+                    <button id="themeBtn">
+                        🌙 Mode
+                    </button>
+
+                    <button id="clearBtn">
+                        Clear Chat
+                    </button>
+
+                </div>
+
+            </div>
+
+            <!-- Chat Box -->
+            <div class="chat-box"
+                 id="chatBox">
+
+                <div class="bot-message">
+                    👋 Hello! Ask me anything.
+
+                    <span class="time">
+                        Just now
+                    </span>
+                </div>
+
+            </div>
+            <div class="suggestions">
+
+    <button onclick="quickQuestion('Tell me a joke')">
+        😂 Tell me a joke
+    </button>
+
+    <button onclick="quickQuestion('What is AI?')">
+        🤖 Explain AI
+    </button>
+
+    <button onclick="quickQuestion('Give me motivation')">
+        🚀 Motivation
+    </button>
+
+</div>
+
+<div class="extra-buttons">
+
+    <button id="downloadBtn">
+        📥 Download Chat
+    </button>
+
+</div>
+
+            <!-- Input Section -->
+            <div class="input-section">
+
+                <button id="micBtn">
+                    🎤
+                </button>
+
+                <input
+                    type="text"
+                    id="userInput"
+                    placeholder="Ask anything..."
+                >
+
+                <button id="sendBtn">
+                    Send 🚀
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <script src="script.js"></script>
+
+</body>
+</html>
