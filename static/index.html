@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmartChat — Study Assistant</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="app">
+
+  <aside class="sidebar">
+    <div class="sidebar-top">
+      <div class="brand">SmartChat</div>
+      <button id="new-chat" class="btn btn-primary btn-block">+ New chat</button>
+      <nav id="chat-list" class="chat-list" aria-label="Saved chats"></nav>
+    </div>
+    <div class="sidebar-bottom">
+      <div id="mode-note" class="mode-note"></div>
+      <div id="auth-box"></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <span id="mode-badge" class="badge">General assistant</span>
+        <span id="llm-badge" class="badge badge-dim" title="Generation engine">offline engine</span>
+      </div>
+      <div class="topbar-right">
+        <button id="exit-personal" class="btn btn-ghost hidden">Exit personal chat</button>
+        <button id="open-auth" class="btn btn-ghost">Log in / Sign up</button>
+      </div>
+    </header>
+
+    <div id="messages" class="messages" aria-live="polite"></div>
+
+    <div class="composer-wrap">
+      <div id="upload-pill" class="upload-pill hidden"></div>
+      <form id="composer" class="composer">
+        <label class="attach" title="Attach PDF / TXT / MD">
+          <input id="file-input" type="file" accept=".pdf,.txt,.md" hidden>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+        </label>
+        <input id="composer-input" class="composer-input" type="text"
+               placeholder="Message the assistant…  (Enter to send)" autocomplete="off" maxlength="8000">
+        <button id="send" class="btn btn-primary" type="submit">Send</button>
+      </form>
+
+      <div class="tool-row" aria-label="Study tools">
+        <button class="tool-btn" data-kind="summary">
+          <span class="tool-emoji">📄</span><span><strong>Summary</strong><small>Key points of what we covered</small></span>
+        </button>
+        <button class="tool-btn" data-kind="mcq">
+          <span class="tool-emoji">🧩</span><span><strong>MCQs</strong><small>Multiple-choice questions</small></span>
+        </button>
+        <button class="tool-btn" data-kind="quiz">
+          <span class="tool-emoji">📝</span><span><strong>Quiz</strong><small>Exam-prep practice test</small></span>
+        </button>
+        <button class="tool-btn" data-kind="flashcards">
+          <span class="tool-emoji">🃏</span><span><strong>Flashcards</strong><small>Flip to memorize terms</small></span>
+        </button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="auth-modal" class="modal hidden">
+  <div class="modal-card">
+    <button id="close-auth" class="modal-close" aria-label="Close">×</button>
+    <div class="tabs">
+      <button class="tab active" data-tab="login">Log in</button>
+      <button class="tab" data-tab="register">Sign up</button>
+    </div>
+    <form id="auth-form" autocomplete="off">
+      <label class="field">
+        <span>Username</span>
+        <input id="auth-username" type="text" maxlength="24" required>
+      </label>
+      <label class="field">
+        <span>Password</span>
+        <input id="auth-password" type="password" minlength="8" required>
+      </label>
+      <div id="auth-error" class="form-error"></div>
+      <button id="auth-submit" class="btn btn-primary btn-block" type="submit">Log in</button>
+      <p class="auth-hint">Logging in opens your personal chat space, saved across visits.
+        Exiting it returns you to the shared general assistant.</p>
+    </form>
+  </div>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
