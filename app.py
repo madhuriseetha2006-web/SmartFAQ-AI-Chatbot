@@ -104,8 +104,15 @@ def init_db():
         text TEXT NOT NULL,
         created_at INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS memories (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        owner_key TEXT NOT NULL,
+        text TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+    );
     CREATE INDEX IF NOT EXISTS idx_chats_owner ON chats(owner_key);
     CREATE INDEX IF NOT EXISTS idx_messages_chat ON messages(chat_id);
+    CREATE INDEX IF NOT EXISTS idx_memories_owner ON memories(owner_key);
     """)
     conn.commit()
     conn.close()
@@ -200,6 +207,46 @@ def chat_context(chat_id):
     transcript = "\n".join(
         f"{m['role']}: {m['content']}" for m in msgs if m["kind"] == "text")
     parts = [p for p in (doc_text, transcript) if p and p.strip()]
+    return "\n\n".join(parts)
+
+
+REMEMBER_RE = re.compile(r"^\s*(?:hey|hi|please)?[, ]*\s*remember(?: that)?[:,]?\s+(.+?)\s*$",
+                         re.IGNORECASE)
+
+
+def maybe_store_memory(text):
+    """Explicit 'remember that ...' statements are kept for the owner account
+    and injected into every later answer, across chats."""
+    m = REMEMBER_RE.match(text)
+    if not m:
+        return None
+    fact = m.group(1).strip()[:500]
+    if len(fact) < 3:
+        return None
+    conn = db()
+    conn.execute("INSERT INTO memories (owner_key, text, created_at) VALUES (?, ?, ?)",
+                 (owner_key(), fact, now()))
+    conn.commit()
+    return fact
+
+
+def build_memory_context(chat_id):
+    """Cross-chat memory: stored facts plus the owner's other text conversations.
+    Scoped to owner_key, so guest sessions and user accounts never mix."""
+    parts = []
+    mem_rows = db().execute(
+        "SELECT text FROM memories WHERE owner_key = ? ORDER BY id DESC LIMIT 200",
+        (owner_key(),)).fetchall()
+    if mem_rows:
+        parts.append("MEMORIES:\n" + "\n".join("- " + r["text"] for r in mem_rows))
+    rows = db().execute(
+        "SELECT m.role, m.content FROM messages m JOIN chats c ON c.id = m.chat_id "
+        "WHERE c.owner_key = ? AND m.chat_id <> ? AND m.kind = 'text' "
+        "ORDER BY m.id DESC LIMIT 400",
+        (owner_key(), chat_id)).fetchall()
+    lines = [f"{r['role']}: {r['content']}" for r in reversed(rows)]
+    if lines:
+        parts.append("PAST CONVERSATIONS:\n" + "\n".join(lines)[:60000])
     return "\n\n".join(parts)
 
 
@@ -337,10 +384,14 @@ def send_message():
     _docs, doc_text = chat_doc_text(chat_id)
     history = [{"role": m["role"], "content": m["content"]}
                for m in chat_messages(chat_id) if m["kind"] == "text"]
+    stored_fact = maybe_store_memory(text)
+    memory_text = build_memory_context(chat_id)
     conn = db()
     conn.execute("INSERT INTO messages (chat_id, role, kind, content, created_at) VALUES (?, ?, ?, ?, ?)",
                  (chat_id, "user", "text", text, now()))
-    reply = generator.chat_reply(text, doc_text, history)
+    reply = generator.chat_reply(text, doc_text, history, memory_text)
+    if stored_fact:
+        reply = ("Got it — I'll remember that for all your future chats.\n\n" + reply)
     conn.execute("INSERT INTO messages (chat_id, role, kind, content, created_at) VALUES (?, ?, ?, ?, ?)",
                  (chat_id, "assistant", "text", reply, now()))
     title_row = conn.execute("SELECT title FROM chats WHERE id = ?", (chat_id,)).fetchone()

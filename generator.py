@@ -184,27 +184,62 @@ def local_flashcards(text, count=8):
     return {"kind": "flashcards", "title": "Flashcards", "items": cards}
 
 
-def local_chat_reply(message, doc_text, history):
+def retrieve_lines(query, corpora, top=3, min_overlap=1):
+    """Rank individual lines of the given texts against the query by keyword
+    overlap. Returns the best matching lines, best first."""
+    q = set(t for t in tokenize(query) if t not in STOPWORDS)
+    if not q:
+        return []
+    scored = []
+    for corpus in corpora:
+        if not corpus:
+            continue
+        for line in corpus.splitlines():
+            line = line.strip()
+            if len(line) < 15:
+                continue
+            toks = set(t for t in tokenize(line) if t not in STOPWORDS)
+            overlap = len(q & toks)
+            if overlap >= min_overlap:
+                scored.append((overlap, len(line), line))
+    scored.sort(key=lambda x: (-x[0], x[1]))
+    out, seen = [], set()
+    for _, _, line in scored:
+        if line in seen:
+            continue
+        seen.add(line)
+        out.append(line)
+        if len(out) >= top:
+            break
+    return out
+
+
+def local_chat_reply(message, doc_text, history, memory_text=None):
+    """Offline answer: always try to answer, drawing on the uploaded documents,
+    stored memories, earlier conversations, and the current chat history."""
     if doc_text:
         stats = context_stats(doc_text)
         if stats:
-            q = tokenize(message)
-            best, best_score = None, 0
-            for score, idx, s in stats["sentences"]:
-                toks = set(t for t in tokenize(s) if t not in STOPWORDS)
-                overlap = len(set(q) & toks)
-                if overlap > best_score:
-                    best, best_score = s, overlap
-            if best:
-                return ("Here is the most relevant passage from your document:\n\n> " + best +
+            lines = retrieve_lines(message, [doc_text], top=1)
+            if lines:
+                return ("Here is the most relevant passage from your document:\n\n> " + lines[0] +
                         "\n\nOffline mode: upload more material or configure an LLM API key for "
                         "full conversational answers (see README).")
-        return ("I read your document but could not match that question to a specific passage. "
-                "Try naming a term that appears in the document, or use the Summary button.")
-    return ("I'm running in offline study mode, so I answer from your uploaded documents and "
-            "conversation context rather than a language model. Upload a PDF or TXT file (paper clip "
-            "icon), then use Summary / MCQs / Quiz / Flashcards. To unlock free-form chat, set "
-            "SMARTCHAT_API_KEY as described in the README.")
+    history_text = "\n".join(m["content"] for m in (history or []))
+    memory_lines = retrieve_lines(message, [memory_text or "", history_text], top=3)
+    if memory_lines:
+        quoted = "\n\n".join("> " + l for l in memory_lines)
+        return ("From what you've told me in our earlier conversations:\n\n" + quoted +
+                "\n\nOffline mode recalls your past chats and saved facts. For fully generated "
+                "answers to any question, configure an LLM API key (see README).")
+    if history_text:
+        lines = retrieve_lines(message, [history_text], top=2)
+        if lines:
+            return ("From our conversation so far:\n\n> " + "\n\n> ".join(lines))
+    return ("I don't have anything stored on that yet. Upload a document (paper clip icon), "
+            "tell me about it in chat, or start a fact with \"remember that ...\" and I'll keep "
+            "it for every future chat. For free-form answers on any topic, configure an LLM API "
+            "key as described in the README.")
 
 
 # ---------------------------------------------------------------- LLM backend
@@ -247,13 +282,18 @@ def _llm_json(system_prompt, user_prompt):
         return None
 
 
-def llm_chat_reply(message, doc_text, history):
-    system = ("You are a concise, friendly study assistant. Answer the user's question. "
-              "If a document excerpt is provided, ground your answer in it.")
+def llm_chat_reply(message, doc_text, history, memory_text=None):
+    system = ("You are a concise, friendly study assistant. Answer the user's question directly, "
+              "like a general-purpose AI chat assistant. If a document excerpt is provided, ground "
+              "your answer in it. If MEMORIES or PAST CONVERSATIONS are provided, they are from "
+              "this user's earlier chats: use them whenever the question refers to them, and say "
+              "plainly when you are recalling something from an earlier conversation.")
     parts = []
     if doc_text:
         parts.append("DOCUMENT EXCERPT:\n" + doc_text[:12000])
-    for m in history[-8:]:
+    if memory_text and memory_text.strip():
+        parts.append("USER MEMORY (memories and earlier chats, use when relevant):\n" + memory_text[:24000])
+    for m in history[-24:]:
         parts.append(f"{m['role'].upper()}: {m['content']}")
     parts.append("USER QUESTION: " + message)
     return _llm_call(system, "\n\n".join(parts))
@@ -323,10 +363,10 @@ def generate(kind, context_text, count=5):
     return local(context_text, count)
 
 
-def chat_reply(message, doc_text, history):
+def chat_reply(message, doc_text, history, memory_text=None):
     if llm_enabled():
         try:
-            return llm_chat_reply(message, doc_text, history)
+            return llm_chat_reply(message, doc_text, history, memory_text)
         except Exception:
             pass
-    return local_chat_reply(message, doc_text, history)
+    return local_chat_reply(message, doc_text, history, memory_text)

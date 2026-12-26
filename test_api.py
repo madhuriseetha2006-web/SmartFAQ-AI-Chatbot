@@ -56,6 +56,27 @@ st, r = req(opener, "POST", "/api/chat", body={"message": "What is photosynthesi
 check("guest chat works", st == 200 and r["reply"]["content"], r)
 guest_chat = r["chat_id"]
 
+# 3b. explicit memory: "remember that ..." is stored and acknowledged
+st, r = req(opener, "POST", "/api/chat",
+            body={"chat_id": guest_chat,
+                  "message": "remember that my final exam is on Monday and it covers units 1 to 5"},
+            csrf=csrf)
+check("remember command acknowledged", st == 200 and "remember" in r["reply"]["content"].lower(), r)
+
+# 3c. same-chat recall of the stored fact
+st, r = req(opener, "POST", "/api/chat",
+            body={"chat_id": guest_chat, "message": "when is my final exam and which units does it cover?"},
+            csrf=csrf)
+check("same-chat memory recall", st == 200 and "monday" in r["reply"]["content"].lower(), r)
+
+# 3d. cross-chat recall: brand-new chat still answers from stored memory
+st, r = req(opener, "POST", "/api/chats", body={}, csrf=csrf)
+mem_chat = r["chat_id"]
+st, r = req(opener, "POST", "/api/chat",
+            body={"chat_id": mem_chat, "message": "remind me, when is my final exam?"},
+            csrf=csrf)
+check("cross-chat memory recall", st == 200 and "monday" in r["reply"]["content"].lower(), r)
+
 # 4. upload a text document (multipart)
 boundary = "----smartchattest" + str(random.randint(0, 10**9))
 doc_text = (

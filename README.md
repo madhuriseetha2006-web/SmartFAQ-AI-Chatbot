@@ -23,6 +23,25 @@ Then open http://127.0.0.1:5000 in a browser.
   visits. Click **Exit personal chat** (top right) or *Log out* to return to
   the shared general assistant.
 
+## Memory across chats
+
+The assistant remembers your conversations:
+
+- **Within a chat**, every answer is built on the full conversation so far, so
+  follow-up questions and "what did we just discuss" work.
+- **Across chats**, questions are also answered from your earlier conversations:
+  start a new chat and the assistant can still recall what you talked about
+  elsewhere. Memory is scoped to your account (guest sessions keep their own
+  guest memory and never mix with user accounts).
+- **Explicit facts**: send a message starting with "remember that ..." — for
+  example *remember that my exam is on March 4* — and the fact is stored for
+  every future chat. Asking "when is my exam?" later brings it back.
+
+With an LLM API key configured, memories and past conversations are passed to
+the model so answers read like a normal AI chat. In offline mode the assistant
+always attempts an answer by retrieving the best-matching passages from your
+documents, memories, and earlier chats, and says which source it used.
+
 ## Study tools
 
 Attach a PDF / TXT / MD file with the paper clip (or just discuss a topic in
